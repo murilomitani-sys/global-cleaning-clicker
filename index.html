@@ -1,48 +1,117 @@
-<!doctype html>
-<html lang="pt-BR" data-theme="light">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <title>Modelo de Jogo — Jogos VR</title>
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
-    <div class="app">
-      <header class="top">
-        <div>
-          <span class="kicker">Modelo</span>
-          <h1 id="title">Clique no Alvo</h1>
-          <p class="subtitle">Troque este jogo pelo seu. O contrato já está pronto.</p>
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Salve o Planeta</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <!-- Cabeçalho com título, barra de limpeza, tempo e botão de tema -->
+    <header class="cabecalho">
+      <div class="titulo-area">
+        <h1>🌍 Salve o Planeta</h1>
+        <span id="indicador-fase" class="badge-fase">Fase 1 de 6</span>
+      </div>
+
+      <div class="status-barra">
+        <div class="status-item" aria-live="polite">
+          <span>💰 Dinheiro:</span>
+          <strong id="valor-dinheiro">R$ 0</strong>
         </div>
-        <button id="restart" class="btn" type="button">Reiniciar</button>
-      </header>
+        <div class="status-item" aria-live="polite">
+          <span>⏱️ Tempo:</span>
+          <strong id="valor-tempo">03:00</strong>
+        </div>
+        <button id="botao-tema" class="btn-icone" type="button" aria-label="Alternar tema claro ou escuro">
+          ☀️ Tema
+        </button>
+      </div>
 
-      <main>
-        <div class="hud">
-          <span class="pill">Alvos: <strong id="score">0</strong>/<span id="total">10</span></span>
-          <span class="pill">Tempo: <strong id="timer">0,0s</strong></span>
+      <div class="progresso-container" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barra-progresso-aria">
+        <div class="progresso-texto">
+          <span>Limpeza da Terra</span>
+          <strong id="porcentagem-limpeza">0%</strong>
+        </div>
+        <div class="progresso-trilha">
+          <div id="progresso-preenchimento" class="progresso-preenchimento"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Área principal do jogo -->
+    <section class="area-jogo">
+      <!-- Planeta Terra interativo -->
+      <div class="palco-planeta">
+        <button id="botao-planeta" class="planeta-btn" type="button" aria-label="Clique para limpar a poluição do planeta">
+          <div id="planeta-visual" class="planeta-esfera nivel-poluicao-6">
+            <div class="continentes"></div>
+            <div class="nuvem-poluicao" id="nuvem-poluicao"></div>
+            <span id="icone-residuo-atual" class="icone-flutuante" aria-hidden="true">🍂</span>
+          </div>
+          <span class="dica-clique">Toque no planeta para limpar! (+<span id="ganho-por-clique">R$ 1</span>)</span>
+        </button>
+      </div>
+
+      <!-- Painel de missão, compras e aprendizado -->
+      <div class="painel-controle">
+        <div class="card-missao">
+          <h2 id="titulo-fase">Fase 1: Folhas Secas</h2>
+          <p id="descricao-poluicao" class="texto-poluicao">
+            Muitas folhas acumuladas entopem bueiros e causam alagamentos nas cidades.
+          </p>
         </div>
 
-        <div id="board" class="board" aria-label="Área do jogo">
-          <p id="start-hint" class="start-hint">Clique no alvo para começar</p>
+        <!-- Feedback educativo curto a cada ação -->
+        <div id="caixa-feedback" class="caixa-feedback neutro" role="status" aria-live="polite">
+          Clique no planeta para recolher folhas e juntar dinheiro para melhorias!
         </div>
-      </main>
 
-      <footer class="bottom">
-        <p>Este é o arquivo <code>game.js</code>. Leia os comentários e adapte.</p>
-      </footer>
-    </div>
+        <!-- Loja de melhorias e evolução -->
+        <div class="loja-acoes">
+          <button id="btn-comprar-ajudante" class="btn-acao secundario" type="button">
+            <span class="btn-titulo">🤖 Robô Coletor (Nível <span id="nivel-ajudante">0</span>)</span>
+            <span class="btn-sub">Limpa sozinho a cada segundo • Custo: <strong id="custo-ajudante">R$ 10</strong></span>
+          </button>
 
-    <div id="result" class="overlay" hidden>
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="result-title">
-        <div class="modal-icon" aria-hidden="true">🎯</div>
-        <h2 id="result-title">Muito bem!</h2>
-        <p id="result-text">Você concluiu o jogo.</p>
-        <button id="play-again" class="btn btn-primary full" type="button">Jogar de novo</button>
+          <button id="btn-evoluir-fase" class="btn-acao primario" type="button" disabled>
+            <span class="btn-titulo" id="texto-btn-evoluir">🌱 Evoluir Limpeza</span>
+            <span class="btn-sub" id="subtexto-btn-evoluir">Junte R$ 15 para desbloquear</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tela sobreposta para desafio educativo de solução ambiental -->
+    <div id="modal-desafio" class="modal-fundo escondido" role="dialog" aria-modal="true" aria-labelledby="titulo-desafio">
+      <div class="modal-cartao">
+        <span class="badge-fase">Desafio de Consciência Ambiental</span>
+        <h2 id="titulo-desafio">Como resolver essa poluição?</h2>
+        <p id="pergunta-desafio" class="pergunta-texto"></p>
+        <div id="opcoes-desafio" class="lista-opcoes"></div>
+        <p id="feedback-desafio" class="feedback-modal" aria-live="polite"></p>
       </div>
     </div>
 
-    <script src="game.js"></script>
-  </body>
+    <!-- Tela final de vitória ou derrota -->
+    <div id="modal-fim" class="modal-fundo escondido" role="dialog" aria-modal="true" aria-labelledby="titulo-fim">
+      <div class="modal-cartao centro">
+        <div id="icone-fim" class="icone-grande">🌍✨</div>
+        <h2 id="titulo-fim">Planeta 100% Salvo!</h2>
+        <p id="mensagem-fim" class="pergunta-texto"></p>
+        <div class="resumo-final">
+          <p>Limpeza alcançada: <strong id="final-limpeza">100%</strong></p>
+          <p>Tempo usado: <strong id="final-tempo">00:00</strong></p>
+          <p>Pontuação final: <strong id="final-pontos">0</strong></p>
+        </div>
+        <button id="btn-reiniciar" class="btn-acao primario grande" type="button">
+          🔄 Jogar Novamente
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script src="game.js"></script>
+</body>
 </html>

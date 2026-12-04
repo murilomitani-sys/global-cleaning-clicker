@@ -1,217 +1,296 @@
-/*
- * MODELO DE JOGO — Jogos VR
- * -------------------------
- * Este arquivo é seu. Troque a lógica, o placar e as regras.
- * O que NÃO deve mudar é o contrato com o portal, explicado abaixo.
- */
-(function () {
-  "use strict";
-
-  // 1. Configuração: mude à vontade.
-  var CONFIG = {
-    rounds: 10,
-    title: "Clique no Alvo",
-  };
-
-  var state = {
-    score: 0,
-    round: 0,
-    startedAt: null,
-    finished: false,
-    timerId: null,
-  };
-
-  var els = {
-    board: document.getElementById("board"),
-    score: document.getElementById("score"),
-    total: document.getElementById("total"),
-    timer: document.getElementById("timer"),
-    hint: document.getElementById("start-hint"),
-    restart: document.getElementById("restart"),
-    result: document.getElementById("result"),
-    resultText: document.getElementById("result-text"),
-    playAgain: document.getElementById("play-again"),
-  };
-
-  // 2. Avisa o portal que o jogo carregou.
-  window.parent.postMessage({ type: "vrgame:ready" }, "*");
-
-  function formatTime(ms) {
-    return (ms / 1000).toFixed(1).replace(".", ",") + "s";
-  }
-
-  function startTimer() {
-    if (state.startedAt) return;
-    state.startedAt = Date.now();
-    state.timerId = window.setInterval(function () {
-      els.timer.textContent = formatTime(Date.now() - state.startedAt);
-    }, 100);
-  }
-
-  function stopTimer() {
-    if (state.timerId) {
-      window.clearInterval(state.timerId);
-      state.timerId = null;
-    }
-  }
-
-  function spawnTarget() {
-    var old = els.board.querySelector(".target");
-    if (old) old.remove();
-
-    var size = 64;
-    var maxX = Math.max(0, els.board.clientWidth - size - 8);
-    var maxY = Math.max(0, els.board.clientHeight - size - 8);
-
-    var button = document.createElement("button");
-    button.type = "button";
-    button.className = "target";
-    button.setAttribute("aria-label", "Alvo " + (state.round + 1));
-    button.style.left = 4 + Math.random() * maxX + "px";
-    button.style.top = 4 + Math.random() * maxY + "px";
-    button.addEventListener("click", hitTarget);
-    els.board.appendChild(button);
-    button.focus();
-  }
-
-  function hitTarget() {
-    if (state.finished) return;
-    startTimer();
-
-    state.score += 1;
-    state.round += 1;
-    els.score.textContent = String(state.score);
-
-    if (state.round >= CONFIG.rounds) {
-      finish();
-      return;
-    }
-
-    spawnTarget();
-  }
-
-  function finish() {
-    state.finished = true;
-    stopTimer();
-    var timeMs = state.startedAt ? Date.now() - state.startedAt : 0;
-
-    els.result.hidden = false;
-    els.resultText.textContent =
-      "Você acertou " +
-      state.score +
-      " de " +
-      CONFIG.rounds +
-      " alvos em " +
-      formatTime(timeMs) +
-      ".";
-
-    // 3. Avisa o portal que a partida terminou e envia o resultado.
-    window.parent.postMessage(
+// Lista das 6 fases de limpeza do planeta com conteúdo educativo de Ciências e Geografia
+const FASES_LIMPEZA = [
+  {
+    numero: 1,
+    titulo: "Fase 1: Folhas Secas",
+    icone: "🍂",
+    descricao: "Muitas folhas acumuladas entopem bueiros e causam alagamentos nas cidades.",
+    ganhoPorClique: 1,
+    custoEvolucao: 15,
+    textoBotaoEvoluir: "📄 Evoluir para Papel e Poeira",
+    limpezaAposConcluir: 16,
+    opacidadePoluicao: 0.85,
+    pergunta: "Qual é a melhor atitude ecológica para resolver o acúmulo de folhas secas?",
+    opcoes: [
       {
-        type: "vrgame:finish",
-        score: state.score,
-        maxScore: CONFIG.rounds,
-        timeMs: timeMs,
-        detail: { mode: "template" },
+        texto: "Fazer compostagem para virar adubo natural para plantas",
+        correta: true,
+        explicacao: "Isso mesmo! A compostagem transforma folhas secas em adubo rico e evita que entupam os bueiros."
       },
-      "*"
-    );
+      {
+        texto: "Queimar todas as folhas no quintal",
+        correta: false,
+        explicacao: "Queimar folhas solta fumaça tóxica e causa poluição do ar."
+      },
+      {
+        texto: "Jogar as folhas dentro do rio mais próximo",
+        correta: false,
+        explicacao: "Jogar lixo nos rios polui a água e prejudica os peixes."
+      }
+    ]
+  },
+  {
+    numero: 2,
+    titulo: "Fase 2: Papel e Poeira",
+    icone: "📄",
+    descricao: "Papéis jogados nas ruas sujam o solo e exigem o corte de mais árvores para fazer novos.",
+    ganhoPorClique: 2,
+    custoEvolucao: 45,
+    textoBotaoEvoluir: "🧴 Evoluir para Plásticos",
+    limpezaAposConcluir: 33,
+    opacidadePoluicao: 0.70,
+    pergunta: "Como podemos diminuir a poluição causada pelo desperdício de papel?",
+    opcoes: [
+      {
+        texto: "Usar os dois lados da folha e enviar para a lixeira azul (reciclagem)",
+        correta: true,
+        explicacao: "Perfeito! Reutilizar e reciclar papel salva muitas árvores e reduz o lixo no solo."
+      },
+      {
+        texto: "Amassar e jogar na lixeira de lixo orgânico (restos de comida)",
+        correta: false,
+        explicacao: "Papel sujo com restos de comida não pode mais ser reciclado."
+      },
+      {
+        texto: "Deixar voando na rua porque a chuva desmancha",
+        correta: false,
+        explicacao: "Papel na rua suja a cidade e entope a rede de esgoto."
+      }
+    ]
+  },
+  {
+    numero: 3,
+    titulo: "Fase 3: Plásticos nos Oceanos",
+    icone: "🧴",
+    descricao: "Garrafas e sacolas plásticas demoram mais de 400 anos para sumir e machucam animais marinhos.",
+    ganhoPorClique: 5,
+    custoEvolucao: 120,
+    textoBotaoEvoluir: "🥫 Evoluir para Latas de Metal",
+    limpezaAposConcluir: 50,
+    opacidadePoluicao: 0.55,
+    pergunta: "Qual atitude ajuda a combater a poluição por plásticos na Terra?",
+    opcoes: [
+      {
+        texto: "Usar garrafas reutilizáveis e separar plásticos na lixeira vermelha",
+        correta: true,
+        explicacao: "Excelente! Recusar descartáveis e reciclar na lixeira vermelha protege os rios e oceanos."
+      },
+      {
+        texto: "Enterrar as garrafas plásticas na areia da praia",
+        correta: false,
+        explicacao: "O plástico enterrado continua poluindo o solo por séculos e volta para o mar."
+      },
+      {
+        texto: "Jogar sacolas no vaso sanitário",
+        correta: false,
+        explicacao: "Isso entope os canos e leva microplásticos direto para os rios."
+      }
+    ]
+  },
+  {
+    numero: 4,
+    titulo: "Fase 4: Latas de Metal",
+    icone: "🥫",
+    descricao: "Metais abandonados na natureza contaminam o solo e acumulam água parada.",
+    ganhoPorClique: 12,
+    custoEvolucao: 280,
+    textoBotaoEvoluir: "🛢️ Evoluir para Óleo e Esgoto",
+    limpezaAposConcluir: 68,
+    opacidadePoluicao: 0.40,
+    pergunta: "O que fazer com latas de alumínio e aço para ajudar o meio ambiente?",
+    opcoes: [
+      {
+        texto: "Lavar, amassar e colocar na lixeira amarela da coleta seletiva",
+        correta: true,
+        explicacao: "Muito bem! O metal pode ser reciclado infinitas vezes, economizando energia e minérios."
+      },
+      {
+        texto: "Deixar no terreno baldio para enferrujar",
+        correta: false,
+        explicacao: "Latas abertas acumulam água da chuva e viram criadouros do mosquito da dengue."
+      },
+      {
+        texto: "Jogar junto com pilhas e baterias no lixo comum",
+        correta: false,
+        explicacao: "Pilhas têm metais pesados tóxicos e precisam de pontos de coleta especiais."
+      }
+    ]
+  },
+  {
+    numero: 5,
+    titulo: "Fase 5: Óleo e Poluição da Água",
+    icone: "🛢️",
+    descricao: "Um único litro de óleo de cozinha jogado no ralo pode poluir milhares de litros de água limpa.",
+    ganhoPorClique: 25,
+    custoEvolucao: 600,
+    textoBotaoEvoluir: "☢️ Evoluir para Poluição Tóxica",
+    limpezaAposConcluir: 84,
+    opacidadePoluicao: 0.22,
+    pergunta: "Como descartar o óleo de cozinha usado sem poluir a água do planeta?",
+    opcoes: [
+      {
+        texto: "Guardar em uma garrafa PET fechada e entregar em ponto de coleta",
+        correta: true,
+        explicacao: "Acertou! Esse óleo guardado pode virar sabão ecológico ou biocombustível sem sujar os rios."
+      },
+      {
+        texto: "Despejar na pia com bastante detergente e água quente",
+        correta: false,
+        explicacao: "Mesmo com detergente, o óleo chega aos rios e impede a passagem de oxigênio para os peixes."
+      },
+      {
+        texto: "Jogar direto na terra do jardim",
+        correta: false,
+        explicacao: "O óleo impermeabiliza o solo e mata as raízes das plantas."
+      }
+    ]
+  },
+  {
+    numero: 6,
+    titulo: "Fase 6: A Maior Impureza da Terra (Poluição Tóxica e Industrial)",
+    icone: "☢️",
+    descricao: "Fumaça tóxica e resíduos químicos aquecem o planeta. Compre o Purificador Global para salvar a Terra!",
+    ganhoPorClique: 50,
+    custoEvolucao: 1200,
+    textoBotaoEvoluir: "🌍✨ Comprar Purificador Global (100%)",
+    limpezaAposConcluir: 100,
+    opacidadePoluicao: 0.0,
+    pergunta: "Para manter a Terra 100% limpa e evitar o aquecimento global, qual é a solução definitiva?",
+    opcoes: [
+      {
+        texto: "Usar energias limpas (solar e eólica), filtrar gases e reflorestar",
+        correta: true,
+        explicacao: "Parabéns! Energias renováveis e florestas limpam o ar e garantem o futuro do planeta!"
+      },
+      {
+        texto: "Esconder o lixo tóxico em cavernas fundas",
+        correta: false,
+        explicacao: "Os resíduos químicos vazam para os lençóis de água subterrâneos."
+      },
+      {
+        texto: "Usar mais carvão e combustíveis fósseis nas fábricas",
+        correta: false,
+        explicacao: "Combustíveis fósseis aumentam os gases do efeito estufa e pioram a poluição."
+      }
+    ]
+  }
+];
+
+// Estado atual do jogo
+const estadoJogo = {
+  indiceFase: 0,
+  dinheiro: 0,
+  nivelAjudante: 0,
+  custoAjudante: 10,
+  limpezaPorcentagem: 0,
+  tempoRestanteSegundos: 180, // 3 minutos
+  tempoInicialMs: 0,
+  jogoEncerrado: false,
+  desafioAberto: false
+};
+
+// Referências dos elementos da tela
+const elIndicadorFase = document.getElementById("indicador-fase");
+const elValorDinheiro = document.getElementById("valor-dinheiro");
+const elValorTempo = document.getElementById("valor-tempo");
+const elPorcentagemLimpeza = document.getElementById("porcentagem-limpeza");
+const elProgressoPreenchimento = document.getElementById("progresso-preenchimento");
+const elBarraProgressoAria = document.getElementById("barra-progresso-aria");
+
+const elBotaoPlaneta = document.getElementById("botao-planeta");
+const elNuvemPoluicao = document.getElementById("nuvem-poluicao");
+const elIconeResiduoAtual = document.getElementById("icone-residuo-atual");
+const elGanhoPorClique = document.getElementById("ganho-por-clique");
+
+const elTituloFase = document.getElementById("titulo-fase");
+const elDescricaoPoluicao = document.getElementById("descricao-poluicao");
+const elCaixaFeedback = document.getElementById("caixa-feedback");
+
+const elBtnComprarAjudante = document.getElementById("btn-comprar-ajudante");
+const elNivelAjudante = document.getElementById("nivel-ajudante");
+const elCustoAjudante = document.getElementById("custo-ajudante");
+
+const elBtnEvoluirFase = document.getElementById("btn-evoluir-fase");
+const elTextoBtnEvoluir = document.getElementById("texto-btn-evoluir");
+const elSubtextoBtnEvoluir = document.getElementById("subtexto-btn-evoluir");
+
+const elModalDesafio = document.getElementById("modal-desafio");
+const elPerguntaDesafio = document.getElementById("pergunta-desafio");
+const elOpcoesDesafio = document.getElementById("opcoes-desafio");
+const elFeedbackDesafio = document.getElementById("feedback-desafio");
+
+const elModalFim = document.getElementById("modal-fim");
+const elIconeFim = document.getElementById("icone-fim");
+const elTituloFim = document.getElementById("titulo-fim");
+const elMensagemFim = document.getElementById("mensagem-fim");
+const elFinalLimpeza = document.getElementById("final-limpeza");
+const elFinalTempo = document.getElementById("final-tempo");
+const elFinalPontos = document.getElementById("final-pontos");
+const elBtnReiniciar = document.getElementById("btn-reiniciar");
+const elBotaoTema = document.getElementById("botao-tema");
+
+let intervaloRelogio = null;
+
+// Formata segundos no padrão MM:SS
+function formatarTempo(segundos) {
+  const minutos = Math.floor(segundos / 60);
+  const restoSegundos = segundos % 60;
+  return `${String(minutos).padStart(2, "0")}:${String(restoSegundos).padStart(2, "0")}`;
+}
+
+// Mostra uma mensagem educativa curta na tela principal
+function mostrarFeedback(texto, tipo = "neutro") {
+  elCaixaFeedback.textContent = texto;
+  elCaixaFeedback.className = `caixa-feedback ${tipo}`;
+}
+
+// Atualiza todos os textos, valores e visual do planeta na tela
+function atualizarInterface() {
+  const faseAtual = FASES_LIMPEZA[estadoJogo.indiceFase];
+
+  elIndicadorFase.textContent = `Fase ${faseAtual.numero} de ${FASES_LIMPEZA.length}`;
+  elValorDinheiro.textContent = `R$ ${estadoJogo.dinheiro}`;
+  elValorTempo.textContent = formatarTempo(estadoJogo.tempoRestanteSegundos);
+
+  elPorcentagemLimpeza.textContent = `${estadoJogo.limpezaPorcentagem}%`;
+  elProgressoPreenchimento.style.width = `${estadoJogo.limpezaPorcentagem}%`;
+  elBarraProgressoAria.setAttribute("aria-valuenow", estadoJogo.limpezaPorcentagem);
+
+  elTituloFase.textContent = faseAtual.titulo;
+  elDescricaoPoluicao.textContent = faseAtual.descricao;
+  elIconeResiduoAtual.textContent = faseAtual.icone;
+  elGanhoPorClique.textContent = `R$ ${faseAtual.ganhoPorClique}`;
+
+  // Deixa o planeta mais limpo visualmente conforme avança
+  const opacidadeBase = 0.85 - (estadoJogo.limpezaPorcentagem / 100) * 0.85;
+  elNuvemPoluicao.style.opacity = Math.max(0, opacidadeBase).toFixed(2);
+
+  // Atualiza botão do Robô Coletor
+  elNivelAjudante.textContent = estadoJogo.nivelAjudante;
+  elCustoAjudante.textContent = `R$ ${estadoJogo.custoAjudante}`;
+  elBtnComprarAjudante.disabled = estadoJogo.dinheiro < estadoJogo.custoAjudante || estadoJogo.jogoEncerrado;
+
+  // Atualiza botão de Evolução / Recurso Final
+  elTextoBtnEvoluir.textContent = faseAtual.textoBotaoEvoluir;
+  if (estadoJogo.dinheiro >= faseAtual.custoEvolucao) {
+    elBtnEvoluirFase.disabled = estadoJogo.jogoEncerrado;
+    elSubtextoBtnEvoluir.textContent = `Pronto! Custo: R$ ${faseAtual.custoEvolucao} (Clique para resolver)`;
+  } else {
+    elBtnEvoluirFase.disabled = true;
+    elSubtextoBtnEvoluir.textContent = `Junte R$ ${faseAtual.custoEvolucao} para desbloquear`;
   }
 
-  function reset() {
-    stopTimer();
-    state.score = 0;
-    state.round = 0;
-    state.startedAt = null;
-    state.finished = false;
-    els.score.textContent = "0";
-    els.timer.textContent = "0,0s";
-    els.result.hidden = true;
-    els.hint.hidden = false;
-    els.total.textContent = String(CONFIG.rounds);
+  notificarAlturaPortal();
+}
 
-    var old = els.board.querySelector(".target");
-    if (old) old.remove();
-  }
+// Clique manual no planeta
+function clicarNoPlaneta() {
+  if (estadoJogo.jogoEncerrado || estadoJogo.desafioAberto) return;
 
-  // 4. O portal avisa se o tema é claro ou escuro.
-  function applyTheme(theme) {
-    if (theme === "dark" || theme === "light") {
-      document.documentElement.dataset.theme = theme;
-    }
-  }
+  const faseAtual = FASES_LIMPEZA[estadoJogo.indiceFase];
+  estadoJogo.dinheiro += faseAtual.ganhoPorClique;
+  atualizarInterface();
+}
 
-  // Na nova aba não existe portal: ?theme= > localStorage > preferência do sistema.
-  function preferredTheme() {
-    try {
-      var fromQuery = new URLSearchParams(window.location.search).get("theme");
-      if (fromQuery === "dark" || fromQuery === "light") return fromQuery;
-    } catch (error) {
-      // URLSearchParams indisponível: segue para a próxima opção
-    }
-
-    try {
-      var saved = window.localStorage.getItem("theme");
-      if (saved === "dark" || saved === "light") return saved;
-    } catch (error) {
-      // armazenamento bloqueado: usa a preferência do sistema
-    }
-
-    return window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light";
-  }
-
-  var lastHeight = 0;
-
-  function reportHeight() {
-    var height = Math.ceil(document.body.getBoundingClientRect().height);
-    if (Math.abs(height - lastHeight) < 4) return;
-    lastHeight = height;
-    window.parent.postMessage({ type: "vrgame:resize", height: height }, "*");
-  }
-
-  window.addEventListener("message", function (event) {
-    if (!event.data) return;
-
-    if (event.data.type === "vrgame:theme") {
-      applyTheme(event.data.theme);
-    }
-
-    if (event.data.type === "vrgame:fullscreen") {
-      document.documentElement.classList.toggle(
-        "is-fullscreen",
-        Boolean(event.data.fullscreen)
-      );
-    }
-  });
-
-  els.board.addEventListener("pointerdown", function () {
-    if (state.round === 0 && !state.finished) {
-      els.hint.hidden = true;
-      spawnTarget();
-    }
-  });
-
-  els.restart.addEventListener("click", reset);
-  els.playAgain.addEventListener("click", reset);
-
-  applyTheme(preferredTheme());
-
-  if (window.self === window.top) {
-    document.documentElement.classList.add("is-standalone");
-  }
-
-  window.addEventListener("storage", function (event) {
-    if (event.key === "theme") applyTheme(event.newValue);
-  });
-
-  window.addEventListener("resize", reportHeight);
-  if ("ResizeObserver" in window) {
-    new ResizeObserver(reportHeight).observe(document.body);
-  }
-  window.requestAnimationFrame(reportHeight);
-
-  els.total.textContent = String(CONFIG.rounds);
-  document.getElementById("title").textContent = CONFIG.title;
-})();
+// Compra do ajudante automático
+function comprarA

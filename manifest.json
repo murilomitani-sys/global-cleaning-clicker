@@ -1,16 +1,16 @@
 {
-  "slug": "meu-jogo",
-  "title": "Nome do meu jogo",
-  "author": "Seu nome",
-  "authorClass": "Sua turma",
-  "discipline": "Matemática",
-  "grades": ["6º", "7º"],
-  "tags": ["palavra-chave", "outra-palavra"],
-  "description": "Uma frase curta que explica o que o jogo ensina.",
-  "instructions": "Como jogar, em uma ou duas frases.",
-  "duration": 5,
+  "slug": "salve-o-planeta",
+  "title": "Salve o Planeta",
+  "author": "Murilo Mitani",
+  "authorClass": "8 ano A",
+  "discipline": "Educação computacional e Robótica",
+  "grades": ["1º ano EF", "2º ano EF", "6º ano EF", "7º ano EF"],
+  "tags": ["meio-ambiente", "reciclagem", "ciencias", "geografia", "clicker", "sustentabilidade"],
+  "description": "Jogo estilo clicker educativo em que você limpa 6 tipos de poluição da Terra, compra um robô coletor e escolhe soluções ecológicas para salvar o planeta em 3 minutos.",
+  "instructions": "Clique no planeta Terra para recolher resíduos e ganhar dinheiro. Use o dinheiro para ativar o Robô Coletor automático e desbloquear a evolução de cada fase respondendo ao desafio ambiental antes que o tempo acabe.",
+  "duration": "3 min",
   "version": "1.0.0",
   "entry": "index.html",
   "cover": "cover.svg",
-  "createdAt": "2026-11-02"
+  "createdAt": "2026-12-04"
 }
