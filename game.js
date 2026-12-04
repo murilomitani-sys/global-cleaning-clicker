@@ -175,7 +175,6 @@ const FASES_LIMPEZA = [
     ]
   }
 ];
-
 // Estado atual do jogo
 const estadoJogo = {
   indiceFase: 0,
@@ -183,7 +182,7 @@ const estadoJogo = {
   nivelAjudante: 0,
   custoAjudante: 10,
   limpezaPorcentagem: 0,
-  tempoRestanteSegundos: 180, // 3 minutos
+  tempoRestanteSegundos: 180,
   tempoInicialMs: 0,
   jogoEncerrado: false,
   desafioAberto: false
@@ -232,20 +231,17 @@ const elBotaoTema = document.getElementById("botao-tema");
 
 let intervaloRelogio = null;
 
-// Formata segundos no padrão MM:SS
 function formatarTempo(segundos) {
   const minutos = Math.floor(segundos / 60);
   const restoSegundos = segundos % 60;
   return `${String(minutos).padStart(2, "0")}:${String(restoSegundos).padStart(2, "0")}`;
 }
 
-// Mostra uma mensagem educativa curta na tela principal
 function mostrarFeedback(texto, tipo = "neutro") {
   elCaixaFeedback.textContent = texto;
   elCaixaFeedback.className = `caixa-feedback ${tipo}`;
 }
 
-// Atualiza todos os textos, valores e visual do planeta na tela
 function atualizarInterface() {
   const faseAtual = FASES_LIMPEZA[estadoJogo.indiceFase];
 
@@ -262,16 +258,13 @@ function atualizarInterface() {
   elIconeResiduoAtual.textContent = faseAtual.icone;
   elGanhoPorClique.textContent = `R$ ${faseAtual.ganhoPorClique}`;
 
-  // Deixa o planeta mais limpo visualmente conforme avança
   const opacidadeBase = 0.85 - (estadoJogo.limpezaPorcentagem / 100) * 0.85;
   elNuvemPoluicao.style.opacity = Math.max(0, opacidadeBase).toFixed(2);
 
-  // Atualiza botão do Robô Coletor
   elNivelAjudante.textContent = estadoJogo.nivelAjudante;
   elCustoAjudante.textContent = `R$ ${estadoJogo.custoAjudante}`;
   elBtnComprarAjudante.disabled = estadoJogo.dinheiro < estadoJogo.custoAjudante || estadoJogo.jogoEncerrado;
 
-  // Atualiza botão de Evolução / Recurso Final
   elTextoBtnEvoluir.textContent = faseAtual.textoBotaoEvoluir;
   if (estadoJogo.dinheiro >= faseAtual.custoEvolucao) {
     elBtnEvoluirFase.disabled = estadoJogo.jogoEncerrado;
@@ -284,7 +277,6 @@ function atualizarInterface() {
   notificarAlturaPortal();
 }
 
-// Clique manual no planeta ou no objeto de poluição
 function clicarNoPlaneta(evento) {
   if (evento) {
     evento.stopPropagation();
@@ -296,7 +288,6 @@ function clicarNoPlaneta(evento) {
   atualizarInterface();
 }
 
-// Compra do ajudante automático
 function comprarAjudante() {
   if (estadoJogo.jogoEncerrado || estadoJogo.dinheiro < estadoJogo.custoAjudante) return;
 
@@ -311,7 +302,6 @@ function comprarAjudante() {
   atualizarInterface();
 }
 
-// Abre o desafio de consciência ambiental antes de avançar de fase
 function abrirDesafioFase() {
   const faseAtual = FASES_LIMPEZA[estadoJogo.indiceFase];
   if (estadoJogo.dinheiro < faseAtual.custoEvolucao || estadoJogo.jogoEncerrado) return;
@@ -321,7 +311,6 @@ function abrirDesafioFase() {
   elPerguntaDesafio.textContent = faseAtual.pergunta;
   elOpcoesDesafio.innerHTML = "";
 
-  // Embaralha levemente as opções para não ficar sempre na mesma ordem
   const opcoesEmbaralhadas = [...faseAtual.opcoes].sort(() => Math.random() - 0.5);
 
   opcoesEmbaralhadas.forEach((opcao) => {
@@ -337,7 +326,6 @@ function abrirDesafioFase() {
   notificarAlturaPortal();
 }
 
-// Verifica se o jogador escolheu a solução ambiental correta
 function verificarRespostaDesafio(opcao) {
   const faseAtual = FASES_LIMPEZA[estadoJogo.indiceFase];
 
@@ -347,4 +335,156 @@ function verificarRespostaDesafio(opcao) {
     estadoJogo.desafioAberto = false;
     elModalDesafio.classList.add("escondido");
 
-    mostrarFeedback(
+    mostrarFeedback(`Acertou! ${opcao.explicacao}`, "sucesso");
+
+    if (estadoJogo.indiceFase + 1 < FASES_LIMPEZA.length) {
+      estadoJogo.indiceFase += 1;
+      atualizarInterface();
+    } else {
+      atualizarInterface();
+      encerrarJogo(true);
+    }
+  } else {
+    estadoJogo.tempoRestanteSegundos = Math.max(1, estadoJogo.tempoRestanteSegundos - 5);
+    elFeedbackDesafio.style.color = "var(--cor-erro)";
+    elFeedbackDesafio.textContent = `Ops! ${opcao.explicacao} (-5 segundos no relógio. Tente outra opção!)`;
+    atualizarInterface();
+  }
+}
+
+function iniciarCicloTempo() {
+  if (intervaloRelogio) clearInterval(intervaloRelogio);
+
+  intervaloRelogio = setInterval(() => {
+    if (estadoJogo.jogoEncerrado) return;
+
+    if (estadoJogo.nivelAjudante > 0 && !estadoJogo.desafioAberto) {
+      const faseAtual = FASES_LIMPEZA[estadoJogo.indiceFase];
+      const ganhoAutomatico = estadoJogo.nivelAjudante * Math.max(1, Math.ceil(faseAtual.ganhoPorClique * 0.6));
+      estadoJogo.dinheiro += ganhoAutomatico;
+    }
+
+    estadoJogo.tempoRestanteSegundos -= 1;
+
+    if (estadoJogo.tempoRestanteSegundos <= 0) {
+      estadoJogo.tempoRestanteSegundos = 0;
+      atualizarInterface();
+      encerrarJogo(false);
+      return;
+    }
+
+    atualizarInterface();
+  }, 1000);
+}
+
+function encerrarJogo(venceu) {
+  estadoJogo.jogoEncerrado = true;
+  estadoJogo.desafioAberto = false;
+  elModalDesafio.classList.add("escondido");
+  clearInterval(intervaloRelogio);
+
+  const tempoUsadoSegundos = 180 - estadoJogo.tempoRestanteSegundos;
+  const tempoEmMs = Math.max(1000, Date.now() - estadoJogo.tempoInicialMs);
+  const pontuacaoMaxima = 1000;
+  const pontos = venceu
+    ? Math.min(pontuacaoMaxima, 600 + estadoJogo.tempoRestanteSegundos * 2)
+    : estadoJogo.limpezaPorcentagem * 5;
+
+  if (venceu) {
+    elIconeFim.textContent = "🌍✨";
+    elTituloFim.textContent = "Parabéns! Planeta 100% Salvo!";
+    elMensagemFim.textContent =
+      "Você limpou todas as formas de poluição e aplicou as soluções certas para proteger a Terra!";
+  } else {
+    elIconeFim.textContent = "🌫️🌍";
+    elTituloFim.textContent = "O tempo acabou!";
+    elMensagemFim.textContent =
+      "A poluição tomou conta antes da limpeza total. Tente usar o Robô Coletor mais cedo na próxima tentativa!";
+  }
+
+  elFinalLimpeza.textContent = `${estadoJogo.limpezaPorcentagem}%`;
+  elFinalTempo.textContent = formatarTempo(tempoUsadoSegundos);
+  elFinalPontos.textContent = `${pontos} / ${pontuacaoMaxima}`;
+
+  elModalFim.classList.remove("escondido");
+  notificarAlturaPortal();
+
+  window.parent.postMessage(
+    {
+      type: "vrgame:finish",
+      score: pontos,
+      maxScore: pontuacaoMaxima,
+      timeMs: tempoEmMs,
+      detail: { jogo: "salve-o-planeta" }
+    },
+    "*"
+  );
+}
+
+function reiniciarJogo() {
+  estadoJogo.indiceFase = 0;
+  estadoJogo.dinheiro = 0;
+  estadoJogo.nivelAjudante = 0;
+  estadoJogo.custoAjudante = 10;
+  estadoJogo.limpezaPorcentagem = 0;
+  estadoJogo.tempoRestanteSegundos = 180;
+  estadoJogo.tempoInicialMs = Date.now();
+  estadoJogo.jogoEncerrado = false;
+  estadoJogo.desafioAberto = false;
+
+  elModalFim.classList.add("escondido");
+  elModalDesafio.classList.add("escondido");
+  mostrarFeedback("Clique no planeta para recolher folhas e juntar dinheiro para melhorias!", "neutro");
+
+  atualizarInterface();
+  iniciarCicloTempo();
+}
+
+function aplicarTema(tema) {
+  const temaFinal = tema === "light" || tema === "claro" ? "claro" : "escuro";
+  document.documentElement.setAttribute("data-tema", temaFinal);
+  elBotaoTema.textContent = temaFinal === "claro" ? "🌙 Escuro" : "☀️ Claro";
+}
+
+function alternarTemaManual() {
+  const temaAtual = document.documentElement.getAttribute("data-tema");
+  aplicarTema(temaAtual === "claro" ? "escuro" : "claro");
+}
+
+function notificarAlturaPortal() {
+  const altura = document.documentElement.scrollHeight;
+  window.parent.postMessage({ type: "vrgame:resize", height: altura }, "*");
+}
+
+window.addEventListener("message", (evento) => {
+  const dados = evento.data;
+  if (!dados || typeof dados !== "object") return;
+
+  if (dados.type === "vrgame:theme" && dados.theme) {
+    aplicarTema(dados.theme);
+  }
+
+  if (dados.type === "vrgame:fullscreen") {
+    notificarAlturaPortal();
+  }
+});
+
+window.addEventListener("resize", notificarAlturaPortal);
+
+elBotaoPlaneta.addEventListener("click", clicarNoPlaneta);
+elPlanetaVisual.addEventListener("click", clicarNoPlaneta);
+elIconeResiduoAtual.addEventListener("click", clicarNoPlaneta);
+
+elBtnComprarAjudante.addEventListener("click", comprarAjudante);
+elBtnEvoluirFase.addEventListener("click", abrirDesafioFase);
+elBtnReiniciar.addEventListener("click", reiniciarJogo);
+elBotaoTema.addEventListener("click", alternarTemaManual);
+
+window.addEventListener("DOMContentLoaded", () => {
+  estadoJogo.tempoInicialMs = Date.now();
+  atualizarInterface();
+  iniciarCicloTempo();
+
+  window.parent.postMessage({ type: "vrgame:ready" }, "*");
+  notificarAlturaPortal();
+});
