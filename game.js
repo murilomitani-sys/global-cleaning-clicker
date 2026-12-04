@@ -198,6 +198,7 @@ const elProgressoPreenchimento = document.getElementById("progresso-preenchiment
 const elBarraProgressoAria = document.getElementById("barra-progresso-aria");
 
 const elBotaoPlaneta = document.getElementById("botao-planeta");
+const elPlanetaVisual = document.getElementById("planeta-visual");
 const elNuvemPoluicao = document.getElementById("nuvem-poluicao");
 const elIconeResiduoAtual = document.getElementById("icone-residuo-atual");
 const elGanhoPorClique = document.getElementById("ganho-por-clique");
@@ -283,8 +284,11 @@ function atualizarInterface() {
   notificarAlturaPortal();
 }
 
-// Clique manual no planeta
-function clicarNoPlaneta() {
+// Clique manual no planeta ou no objeto de poluição
+function clicarNoPlaneta(evento) {
+  if (evento) {
+    evento.stopPropagation();
+  }
   if (estadoJogo.jogoEncerrado || estadoJogo.desafioAberto) return;
 
   const faseAtual = FASES_LIMPEZA[estadoJogo.indiceFase];
@@ -293,4 +297,54 @@ function clicarNoPlaneta() {
 }
 
 // Compra do ajudante automático
-function comprarA
+function comprarAjudante() {
+  if (estadoJogo.jogoEncerrado || estadoJogo.dinheiro < estadoJogo.custoAjudante) return;
+
+  estadoJogo.dinheiro -= estadoJogo.custoAjudante;
+  estadoJogo.nivelAjudante += 1;
+  estadoJogo.custoAjudante = Math.round(estadoJogo.custoAjudante * 1.6);
+
+  mostrarFeedback(
+    `Robô Coletor nível ${estadoJogo.nivelAjudante} ativado! Ele ajuda a recolher resíduos todo segundo.`,
+    "sucesso"
+  );
+  atualizarInterface();
+}
+
+// Abre o desafio de consciência ambiental antes de avançar de fase
+function abrirDesafioFase() {
+  const faseAtual = FASES_LIMPEZA[estadoJogo.indiceFase];
+  if (estadoJogo.dinheiro < faseAtual.custoEvolucao || estadoJogo.jogoEncerrado) return;
+
+  estadoJogo.desafioAberto = true;
+  elFeedbackDesafio.textContent = "";
+  elPerguntaDesafio.textContent = faseAtual.pergunta;
+  elOpcoesDesafio.innerHTML = "";
+
+  // Embaralha levemente as opções para não ficar sempre na mesma ordem
+  const opcoesEmbaralhadas = [...faseAtual.opcoes].sort(() => Math.random() - 0.5);
+
+  opcoesEmbaralhadas.forEach((opcao) => {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "btn-opcao";
+    botao.textContent = opcao.texto;
+    botao.addEventListener("click", () => verificarRespostaDesafio(opcao));
+    elOpcoesDesafio.appendChild(botao);
+  });
+
+  elModalDesafio.classList.remove("escondido");
+  notificarAlturaPortal();
+}
+
+// Verifica se o jogador escolheu a solução ambiental correta
+function verificarRespostaDesafio(opcao) {
+  const faseAtual = FASES_LIMPEZA[estadoJogo.indiceFase];
+
+  if (opcao.correta) {
+    estadoJogo.dinheiro -= faseAtual.custoEvolucao;
+    estadoJogo.limpezaPorcentagem = faseAtual.limpezaAposConcluir;
+    estadoJogo.desafioAberto = false;
+    elModalDesafio.classList.add("escondido");
+
+    mostrarFeedback(
